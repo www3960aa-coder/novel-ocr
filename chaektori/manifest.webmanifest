@@ -39,8 +39,12 @@
      "name": "books",
      "accept": [
       "text/plain",
-      ".txt",
+      "text/*",
       "application/epub+zip",
+      "application/x-epub+zip",
+      "application/zip",
+      "application/octet-stream",
+      ".txt",
       ".epub"
      ]
     }
