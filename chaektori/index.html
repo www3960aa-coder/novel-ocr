@@ -85,7 +85,7 @@ h1{font-size:23px;font-weight:800;margin:0;letter-spacing:-.02em;color:#f08a2e;w
 .fab{position:fixed;right:max(18px,env(safe-area-inset-right,0px));bottom:calc(20px + env(safe-area-inset-bottom,0px));width:58px;height:58px;border-radius:50%;background:var(--fg);color:var(--bg);display:grid;place-items:center;box-shadow:var(--shadow);z-index:5}
 .fab svg{width:26px;height:26px}
 .actbar{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);display:none;gap:4px;justify-content:space-around;padding:8px max(8px,env(safe-area-inset-right,0px)) calc(8px + env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px));z-index:6}
-.edit .actbar{display:grid;grid-template-columns:repeat(3,1fr)}
+.edit .actbar{display:grid;grid-template-columns:repeat(4,1fr)}
 .edit #lib{padding-bottom:140px}
 .edit .fab{display:none}
 .actbar button{color:var(--lav);background:color-mix(in srgb,var(--lav) 12%,transparent);flex:1;padding:10px 4px;font-size:13px;font-weight:700;border-radius:10px}
@@ -243,6 +243,7 @@ h1{font-size:23px;font-weight:800;margin:0;letter-spacing:-.02em;color:#f08a2e;w
 <div class="actbar" id="actbar">
   <button id="aCover">표지 변경</button>
   <button id="aName">이름 변경</button>
+  <button id="aRep">파일 교체</button>
   <button id="aDone">읽음 표시</button>
   <button id="aArch">보관</button>
   <button id="aDel" class="dg">삭제</button>
@@ -251,6 +252,7 @@ h1{font-size:23px;font-weight:800;margin:0;letter-spacing:-.02em;color:#f08a2e;w
 
 <input type="file" id="addIn" accept=".txt,.epub,text/plain,application/epub+zip,image/*" multiple hidden>
 <input type="file" id="covIn" accept="image/*" hidden>
+<input type="file" id="repIn" accept=".txt,.epub,text/plain,application/epub+zip" hidden>
 <input type="file" id="upIn" accept=".txt,.epub,text/plain,application/epub+zip" hidden>
 
 <div class="pop" id="pop"><div class="sheet" id="sheet"></div></div>
@@ -369,7 +371,7 @@ function render(){
 }
 function updateActs(){
   var n=sel.size;
-  $('#aCover').disabled=n!==1;$('#aName').disabled=n!==1;$('#aDone').disabled=n===0;$('#aArch').disabled=n===0||!selBooks().some(function(b){return !b.arch});$('#aDel').disabled=n===0;
+  $('#aCover').disabled=n!==1;$('#aName').disabled=n!==1;$('#aRep').disabled=n!==1||!!selBooks()[0].arch;$('#aDone').disabled=n===0;$('#aArch').disabled=n===0||!selBooks().some(function(b){return !b.arch});$('#aDel').disabled=n===0;
   var allDone=n>0&&books.filter(function(b){return sel.has(b.id)}).every(function(b){return b.done});
   $('#aDone').textContent=allDone?'안 읽음':'읽음 표시';
   $('#aDel').textContent=n?'삭제 ('+n+')':'삭제';
@@ -572,6 +574,35 @@ $('#covIn').onchange=async function(e){
   var f=e.target.files[0];e.target.value='';var b=selBooks()[0];if(!f||!b)return;
   var blob=await shrink(f);if(urls[b.id]){try{URL.revokeObjectURL(urls[b.id])}catch(x){}delete urls[b.id]}
   b.cover=blob;await dbPut(b);sel.clear();render();toast('표지를 바꿨어요');
+};
+/* ---- 새 파일로 교체: 본문만 바꾸고 표지·이름·읽던 자리·책갈피는 그대로 ---- */
+$('#aRep').onclick=function(){$('#repIn').click()};
+$('#repIn').onchange=async function(e){
+  var f=e.target.files[0];e.target.value='';var b=selBooks()[0];if(!f||!b)return;
+  if(!(/\.txt$/i.test(f.name)||f.type==='text/plain'||isEpub(f))){toast('TXT 또는 EPUB 파일을 골라 주세요');return}
+  toast('읽는 중…');
+  var ep=isEpub(f),text,ecov=null;
+  try{if(ep){var er=await epubToText(f);text=er.text;ecov=er.cover}else text=await decodeText(f)}catch(err){toast('파일을 읽지 못했어요');return}
+  var old=await textGet(b.id),svC=cur,svH=chs,svL=lines,on=0;
+  cur=null;
+  if(old!=null){parse(old);on=chs.length}
+  parse(text);var nc=chs.map(function(c){return c.t}),nn=nc.length;
+  cur=svC;chs=svH;lines=svL;
+  sheet('<h3>본문을 새 파일로 바꿀까요?</h3><div style="color:var(--muted);font-size:14px;line-height:1.7">'+esc(sp(b).t)+'<br>'+on+'화 → <b>'+nn+'화</b><br><span style="font-size:12.5px">'+esc(f.name)+'</span><br>표지, 이름, 읽던 자리, 책갈피는 그대로 둬요.</div><div class="btns"><button id="rpNo">취소</button><button class="go" id="rpOk">교체</button></div>');
+  $('#rpNo').onclick=closeSheet;
+  $('#rpOk').onclick=async function(){
+    closeSheet();
+    var pos=b.pos||{ch:0,y:0};
+    function rm(t,oc){var best=-1,bd=1e9;for(var i=0;i<nn;i++)if(nc[i]===t){var d=Math.abs(i-oc);if(d<bd){bd=d;best=i}}return best}
+    var k=b.lastT?rm(b.lastT,pos.ch):-1,ch=k>=0?k:Math.max(0,Math.min(pos.ch,nn-1));
+    (b.bm||[]).forEach(function(m){var j=m.t?rm(m.t,m.ch):-1;m.ch=j>=0?j:Math.max(0,Math.min(m.ch,nn-1))});
+    b.pos={ch:ch,y:pos.y};
+    if(b.progress>0)b.progress=Math.max(0.0001,Math.min(1,nn?(ch+pos.y)/nn:0));
+    b.done=b.progress>0&&ch===nn-1&&pos.y>0.97;if(b.done)b.progress=1;
+    b.ext=ep?'EPUB':'TXT';b.size=f.size;delete b.splits;
+    if(!b.cover&&ecov){b.cover=await shrink(ecov);if(urls[b.id]){try{URL.revokeObjectURL(urls[b.id])}catch(x){}delete urls[b.id]}}
+    await textPut(b.id,text);await dbPut(b);sel.clear();render();toast('교체했어요 ('+on+'화 → '+nn+'화)');
+  };
 };
 $('#aName').onclick=function(){
   var b=selBooks()[0];if(!b)return;
