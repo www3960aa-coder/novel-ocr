@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>화수 정리기</title>
+<style>
+:root{--bg:#f6f4fb;--card:#fff;--tx:#25222e;--mu:#7b7689;--ac:#7566c7;--ln:#e6e2f0;--wn:#b4531a;--wb:#fbeadd}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#15131a;--card:#1f1c27;--tx:#ece9f5;--mu:#9a95ab;--ac:#a99bf0;--ln:#312d3d;--wn:#f0a874;--wb:#3a2a1e}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 "Gowun Dodum","Noto Sans KR",system-ui,sans-serif;padding:18px 16px 80px}
+main{max-width:640px;margin:0 auto}
+h1{font-size:21px;margin:6px 0 4px}
+.sub{color:var(--mu);font-size:13.5px;margin:0 0 16px}
+.card{background:var(--card);border-radius:16px;padding:14px 16px;margin:0 0 12px;border:1px solid var(--ln)}
+.btn{display:inline-block;border:0;border-radius:12px;padding:11px 16px;font:inherit;font-weight:700;background:var(--ac);color:#fff;cursor:pointer}
+.btn.g{background:transparent;color:var(--ac);border:1px solid var(--ac);font-weight:600;padding:8px 12px}
+.btn[disabled]{opacity:.4}
+input[type=text],input[type=search]{width:100%;padding:9px 11px;border-radius:10px;border:1px solid var(--ln);background:var(--bg);color:var(--tx);font:inherit}
+label.o{display:flex;gap:8px;align-items:center;margin:6px 0;font-size:14px}
+.warn{background:var(--wb);color:var(--wn);border-radius:10px;padding:8px 11px;font-size:13.5px;margin:8px 0 0}
+.row{display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--ln)}
+.row:last-child{border:0}
+.row .n{width:46px;flex:none;color:var(--mu);font-size:12px;text-align:right}
+.row input[type=text]{padding:6px 8px;font-size:14px}
+.row.off input[type=text]{opacity:.45}
+.row.gap{background:var(--wb);color:var(--wn);font-size:12.5px;padding:4px 10px;border-radius:8px;margin:2px 0;border:0}
+.sres{font-size:13px;padding:7px 0;border-bottom:1px solid var(--ln);display:flex;gap:8px;align-items:center}
+.sres span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#drop{border:2px dashed var(--ln);border-radius:16px;padding:26px 14px;text-align:center;color:var(--mu)}
+.sticky{position:sticky;bottom:0;background:linear-gradient(transparent,var(--bg) 30%);padding:18px 0 4px;margin-top:10px}
+[hidden]{display:none!important}
+</style></head><body><main>
+<h1>화수 정리기</h1>
+<p class="sub">TXT 소설의 화 제목 줄을 찾아 <b>1화 제목</b> 모양으로 통일해서 내려받아요. 본문은 건드리지 않아요.</p>
+<div id="drop" class="card"><p style="margin:0 0 10px">TXT 파일을 골라 주세요</p><button class="btn" id="pick">파일 선택</button><input type="file" id="fi" accept=".txt,text/plain" hidden></div>
+<div id="res" hidden>
+ <div class="card"><b id="fn"></b><div id="sum" class="sub" style="margin:4px 0 0"></div><div id="warns"></div></div>
+ <div class="card">
+  <label class="o"><input type="checkbox" id="oPad"> 숫자 앞에 0 채우기 (001화)</label>
+  <label class="o"><input type="checkbox" id="oNum"> 제목 빼고 화수만 남기기 (5화 철컥- → 5화)</label>
+  <label class="o"><input type="checkbox" id="oBlank" checked> 제목 줄 아래에 빈 줄 하나 보장</label>
+ </div>
+ <div class="card"><b>인식된 화</b><div class="sub" style="margin:2px 0 8px">체크를 끄면 그 줄은 그대로 둬요. 제목은 직접 고칠 수 있어요.</div><div id="list"></div></div>
+ <div class="card"><b>빠진 화 직접 추가</b><div class="sub" style="margin:2px 0 8px">빠진 화의 제목 줄에 있는 글자를 검색해서 고르세요.</div>
+  <input type="search" id="q" placeholder="예: 폴라리스"><div id="sr"></div></div>
+ <div class="sticky"><button class="btn" id="dl" style="width:100%">정리한 TXT 내려받기</button></div>
+</div>
+</main>
+<script>
+var $=function(s){return document.querySelector(s)};
+var lines=[],chs=[],WS=null,cur=null;
+var HEAD1=/^\s*(제\s*\d+\s*[화장회]|\d+\s*화)(?![가-힣A-Za-z0-9])(.{0,80})$/;
+var HEAD2=/^\s*(특별\s*화\s*\d+|특별\s*외전|프롤로그|에필로그|외전|번외|서막|종막|서장|종장|후일담|막간|Prologue|Epilogue)(?![가-힣A-Za-z0-9])(.{0,32})$/i;
+var HPATS=[
+ {n:'A',re:function(l){return HEAD1.test(l)||HEAD2.test(l)}},
+ {n:'B',re:function(l){return /^(?!.*[〉>\]】)]\s*끝\s*$)[\s\[(<【《「『〈#*=~\-]*(?:\d{1,4}\.\s*)?(?:제\s*)?\d{1,4}\s*[화회장편](?![가-힣A-Za-z0-9])[\])>】》」』〉\s]*.{0,32}$/.test(l)}},
+ {n:'C',re:function(l){return /^.{1,36}?\s\d{1,4}\s*[화회][\])>】》」』\s]*$/.test(l)}},
+ {n:'D',re:function(l){return /^[\s#*\[<(]*(?:EP|Ep|ep|Episode|EPISODE|Chapter|CHAPTER|Ch)\.?\s*\d{1,4}(?![0-9]).{0,32}$/.test(l)}},
+ {n:'G',seq:1,re:function(l){return /^\s*(\d{1,4})\.\s*\1\.\s*\S/.test(l)}},
+ {n:'E',seq:1,re:function(l){return /^\s*[#〈]?\s*\d{1,4}\s*[.\)]\s*\S.{0,30}$/.test(l)}},
+ {n:'F',seq:1,re:function(l){return /^\s*\d{1,4}\s*$/.test(l)}},
+ {n:'H',seq:1,re:function(l){return /^\s*[#\[<〈(]*\s*\d{1,4}\s*[\]>〉)]?\s*[_:：\-–—]\s*(?!\d)\S.{0,40}$/.test(l)}},
+ {n:'I',seq:1,re:function(l){return /^\s*(?:\[\s*\d{1,4}\s*\]|#+\s*\d{1,4})(?:\s+\S.{0,40})?\s*$/.test(l)}}
+];
+var NUMH=/^[\s\[(<【《「『〈#*=~\-]*(?:\d{1,4}\.\s*)?(?:제\s*)?(\d{1,4})\s*[화회장편]/;
+function monoFilter(ls,h){
+  var prev=-1,out=[];
+  h.forEach(function(i){
+    var m=NUMH.exec(ls[i]);
+    if(!m){out.push(i);return}
+    var v=+m[1];
+    if(prev<0||v>prev||v===1){
+      if(ls[i].length>40){
+        if(!(prev<0?v<=2:(v>prev&&v<=prev+2)))return;
+        if(/[다요죠까][.?!…]+["”’']?\s*$/.test(ls[i]))return;
+      }
+      if(/^[^가-힣A-Za-z0-9]*(?:제\s*)?\d+\s*[화회장편]\s*(?:까지|부터|에서|에게|으로|를|을|가|은|는|도|로|와|과|당|만|에|의)(?:\s|$|[.,])/.test(ls[i]))return;
+      if(v===1&&prev>=5&&!/\d+\s*[화회장편]\s*\S/.test(ls[i]))return;
+      out.push(i);prev=v}
+  });
+  return out;
+}
+function strictFilter(ls,h){
+  var prev=0,out=[];
+  h.forEach(function(i){var m=/\d+/.exec(ls[i]);var v=m?+m[0]:0;
+    if((prev===0&&v<=2)||(v>prev&&v<=prev+3)){out.push(i);prev=v}});
+  return out;
+}
+function seqOK(ls,idx){
+  var ok=0,prev=0;
+  idx.forEach(function(i){var m=/\d+/.exec(ls[i]);var v=m?+m[0]:0;if(v===prev+1||(prev===0&&v<=2))ok++;prev=v});
+  return ok>=idx.length*0.6;
+}
+function findHeads(){
+  var best=null;
+  HPATS.forEach(function(p){
+    var h=[],LM=(p.n==='A'||p.n==='B')?90:40;for(var i=0;i<lines.length;i++){var l=lines[i];if(l.length<=LM&&p.re(l))h.push(i)}
+    if(h.length<3)return;
+    if(p.n==='C'){
+      var cnt={};h.forEach(function(i){var pf=lines[i].replace(/\s*\d{1,4}\s*[화회][\])>】》」』\s]*$/,'').replace(/\s*외전$/,'');cnt[pf]=(cnt[pf]||0)+1});
+      var mp='',mc=0;for(var k in cnt)if(cnt[k]>mc){mc=cnt[k];mp=k}
+      h=h.filter(function(i){return lines[i].indexOf(mp)===0});
+    }
+    if(p.seq){
+      var hb=strictFilter(lines,h);
+      if(p.n==='H'||p.n==='I'){
+        h.forEach(function(i,k){if(+(/\d+/.exec(lines[i])||[0])[0]===1&&k>0){var h2=strictFilter(lines,h.slice(k));if(h2.length>=hb.length)hb=h2}});
+      }
+      h=hb;
+    }else h=monoFilter(lines,h);
+    if(h.length<3)return;
+    if(p.seq&&!seqOK(lines,h))return;
+    if(p.n==='G'){best={p:p,h:h,lock:1};return}
+    if(!best||(!best.lock&&h.length>best.h.length*1.05))best={p:p,h:h};
+  });
+  if(best&&!best.p.seq&&best.h.length>=3){
+    var lm=NUMH.exec(lines[best.h[best.h.length-1]]),pv=lm?+lm[1]:0,E=/^\s*[#〈]?\s*(\d{1,4})\s*[.\)]\s*\S.{0,30}$/;
+    if(pv>0)for(var i2=best.h[best.h.length-1]+1;i2<lines.length;i2++){
+      var l2=lines[i2];if(l2.length>40)continue;var m2=E.exec(l2);
+      if(m2){var v2=+m2[1];if(v2>pv&&v2<=pv+3){best.h.push(i2);pv=v2}}
+    }
+  }
+  return best?best:{p:HPATS[0],h:[]};
+}
+var isRich=false,bookCss='',bookImgs=[],bookRI=function(x){return x},bcssLast=null;
+function setBookCss(c){
+  if(c===bcssLast)return;bcssLast=c;
+  var el=document.getElementById('bookCssEl');
+  if(!el){el=document.createElement('style');el.id='bookCssEl';document.head.appendChild(el)}
+  el.textContent=c;
+}
+function parseTxt(text){
+  WS=null;
+  lines=text.replace(/\r/g,'').replace(/\uFEFF/g,'').split('\n');chs=[];
+  var fb=findHeads(),heads=fb.h,isH=fb.p.re;
+  if(heads.length>=3){
+    var first=heads[0];
+    var pre=lines.slice(0,first).join('').trim();
+    if(pre)chs.push({t:'시작',s:0,e:first,h:-1});
+    var nBare=0,pend=[];
+    heads.forEach(function(h,k){
+      var e=k+1<heads.length?heads[k+1]:lines.length;
+      var raw=lines[h].trim();var op=/^[\[(<【《「『〈#*=~\-]/.test(raw);
+      var t=raw.replace(/^[\[(<【《「『〈#*=~\-\s]+/,'').replace(/^(\d+)\.\s*\1\.\s*/,'$1화 ').replace(/^(\d+)\.\s*(\1\s*화)/,'$2');if(op&&/^[\[(<【《「『〈]/.test(raw)){var CL={'[':']','(':')','<':'>','【':'】','《':'》','「':'」','『':'』','〈':'[〉>]'},cc=CL[raw.charAt(0)];t=t.replace(new RegExp('\\s*'+(cc.length>1?cc:'\\'+cc)+'[\\s]*$'),'')}
+      t=t.replace(/^제\s*(\d+)\s*화/,'$1화').replace(/^(\d+)\s*화\s*[\])>】》」』]\s*/,'$1화 ').replace(/^(\d+)\s*[.)]?$/,'$1화').replace(/^(\d+)\s*[.)]\s+/,'$1화 ');
+      t=t.replace(/^(\d+)\s*[_:：\-–—]\s*/,'$1화 ').replace(/^(\d+)\s*화\s*[.:]?\s*\1\s*[.:)]\s*/,'$1화 ').replace(/^(\d+)\s*화\s*[.:]\s*/,'$1화 ').replace(/^0+(\d+화)/,'$1');
+      var ent={t:t,s:h+1,e:e,h:h};
+      if(/^(?:\D{0,12})?\d+\s*[화회장편]?\s*[.:)]?$/.test(t)){
+        nBare++;
+        for(var j=h+1;j<Math.min(h+3,e);j++){var x=lines[j].trim();if(x){if(x.length<=30&&!/[.!?”“"]/.test(x)&&!isH(x)&&!/^[‘'*\-]/.test(x)&&!/[-–—~…]$/.test(x))pend.push({c:ent,x:x});break}}
+      }
+      chs.push(ent);
+    });
+    if(nBare<5||pend.length>=nBare*0.6)pend.forEach(function(q){q.c.t+=' '+q.x});
+  }else{
+    var s=0,acc=0,k=1;
+    for(var q=0;q<lines.length;q++){acc+=lines[q].length+1;if(acc>14000||q===lines.length-1){chs.push({t:'구간 '+k,s:s,e:q+1,h:-1});k++;s=q+1;acc=0}}
+  }
+  var lc=chs[chs.length-1];
+  if(chs.length>1&&lc.h>=0){var emp=true;for(var q=lc.s;q<lc.e;q++)if(lines[q].trim()){emp=false;break}if(emp)chs.pop()}
+  if(!chs.length)chs.push({t:'본문',s:0,e:lines.length,h:-1});
+}
+
+/* ---------- UI ---------- */
+var raw=[],st=[],fname='';
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+async function readFile(f){
+  var buf=await f.arrayBuffer(),s;
+  try{s=new TextDecoder('utf-8',{fatal:true}).decode(buf)}catch(e){s=new TextDecoder('euc-kr').decode(buf)}
+  return s;
+}
+/* ---------- 번호 순서 보조 감지: 화수 줄 모양이 섞인 책용 ---------- */
+var SQ=[
+ function(s){return /^\d{1,4}$/.test(s)?{n:+s,t:''}:null},
+ function(s){var m=/^[▶▷>〉»\[(<〈【#*=~\-\s]*(?:제\s*)?(\d{1,4})\s*[화회장편](?![가-힣A-Za-z0-9])[\])>〉】》」』\s]*[.:：\-–—]?\s*(.*)$/.exec(s);return m?{n:+m[1],t:m[2]}:null},
+ function(s){var m=/^(\D.{0,40}?)\s+(\d{1,4})\s*화\s*$/.exec(s);return m?{n:+m[2],t:''}:null}
+];
+function seqFix(text,n0){
+  var L=text.split('\n'),C={},i,k,c,s;
+  for(i=0;i<L.length;i++){
+    s=L[i].replace(/\r$/,'').trim();
+    if(!s||s.length>70||(i>0&&L[i-1].trim()!==''))continue;
+    c=null;for(k=0;k<SQ.length;k++){c=SQ[k](s);if(c)break}
+    if(!c)continue;
+    if(k===0&&i+1<L.length&&L[i+1].trim()!=='')continue;
+    (C[c.n]=C[c.n]||[]).push({i:i,n:c.n,t:c.t,w:k>0});
+  }
+  function pick(n,after){
+    var a=C[n]||[],b=null,f=null;
+    for(var j=0;j<a.length;j++){if(a[j].i<=after)continue;if(a[j].w){f=a[j];break}if(!b)b=a[j]}
+    return f||b;
+  }
+  var sn=0;for(var n=1;n<=3;n++)if(C[n]){sn=n;break}
+  if(!sn)return null;
+  var chain=[],cur=pick(sn,-1),nx,d;
+  while(cur){chain.push(cur);nx=null;for(d=1;d<=4&&!nx;d++)nx=pick(cur.n+d,cur.i);cur=nx}
+  var emp=-1,empN=0;
+  if(chain.length){var lst=chain[chain.length-1],any=false;for(i=lst.i+1;i<L.length;i++)if(L[i].trim()){any=true;break}if(!any){emp=lst.i;empN=lst.n;chain.pop()}}
+  if(chain.length<5||chain.length<n0+2)return null;
+  chain.forEach(function(h){
+    var cr=/\r$/.test(L[h.i])?'\r':'';
+    var t=(h.t||'').replace(/^[▶▷〉>\])】》」』\s.:：·\-–—]+/,'').trim();
+    if(t==='끝'||t==='완')t='';
+    L[h.i]=h.n+'화'+(t?' '+t:'')+cr;
+  });
+  return {text:L.join('\n'),n:chain.length,emp:emp,empN:empN};
+}
+var seqNote='',emptyLine=-1;
+function load(text,name){
+  fname=name;
+  var bom=text.charAt(0)==='﻿';
+  raw=text.split('\n');
+  var clean=text.replace(/[​-‏⁠-⁤﻿ㅤ]/g,'');
+  parseTxt(clean);
+  seqNote='';emptyLine=-1;
+  if(!window.__noseq){
+    var n0=chs.filter(function(c){return c.h>=0}).length,sq=seqFix(clean,n0);
+    if(sq){
+      parseTxt(sq.text);
+      if(chs.filter(function(c){return c.h>=0}).length>=n0){seqNote='화수 줄 모양이 섞여 있어서 번호 순서(1, 2, 3…)로 '+sq.n+'개를 찾았어요.';if(sq.emp>=0){emptyLine=sq.emp;seqNote+=' 맨 끝의 내용 없는 '+sq.empN+'화 줄은 지웠어요.'}}
+      else parseTxt(clean);
+    }
+  }
+  st=[];
+  chs.forEach(function(c){
+    if(c.h<0)return;
+    var mg=-1;
+    var m0=/^(.*?)\s+(\S.*)$/.exec(c.t);
+    for(var j=c.h+1;j<Math.min(c.h+3,c.e);j++){var x=lines[j].trim();if(x){if(c.t.length>x.length&&c.t.slice(-x.length-1)===' '+x&&lines[c.h].trim().indexOf(x)<0)mg=j;break}}
+    st.push({h:c.h,t:c.t,on:true,mg:mg});
+  });
+  render();
+  $('#drop').hidden=true;$('#res').hidden=false;$('#fn').textContent=name;
+}
+function numOf(t){var m=/^(\d+)화/.exec(t);return m?+m[1]:null}
+function fmtT(t,w){
+  t=t.trim();
+  if($('#oNum').checked){var mn=/^(\d+화)/.exec(t);if(mn)t=mn[1]}
+  if($('#oPad').checked)t=t.replace(/^(\d+)화/,function(m,d){return String(d).padStart(w,'0')+'화'});
+  return t;
+}
+function padW(){var mx=0;st.forEach(function(s){var n=numOf(s.t);if(s.on&&n&&n>mx)mx=n});return Math.max(3,String(mx).length)}
+function render(){
+  var W=padW(),ro=$('#oNum').checked||$('#oPad').checked;
+  st.sort(function(a,b){return a.h-b.h});
+  var out=[],prev=null,gaps=[],dup=[];
+  st.forEach(function(s,i){
+    var n=numOf(s.t);
+    if(prev!==null&&n!==null){
+      if(n===prev)dup.push(n);
+      else if(n>prev+1&&n-prev<=30){var g=(n-prev===2?(prev+1)+'화':(prev+1)+'~'+(n-1)+'화');gaps.push(g);out.push('<div class="row gap">'+g+' 빠졌을 수 있어요</div>')}
+    }
+    if(n!==null)prev=n;
+    out.push('<div class="row'+(s.on?'':' off')+'"><input type="checkbox" data-i="'+i+'"'+(s.on?' checked':'')+'><input type="text" data-t="'+i+'" value="'+esc(fmtT(s.t,W))+'"'+(ro?' readonly':'')+'><span class="n">'+(s.h+1)+'줄</span><button class="btn g" data-x="'+i+'" style="padding:4px 8px">✕</button></div>');
+  });
+  $('#list').innerHTML=out.join('');
+  var nums=st.map(function(s){return numOf(s.t)}).filter(function(x){return x!==null});
+  $('#sum').textContent=st.length+'개 화 인식'+(nums.length?' · '+nums[0]+'화 ~ '+nums[nums.length-1]+'화':'');
+  var w=[];
+  if(seqNote)w.push(seqNote);
+  if(gaps.length)w.push('번호가 건너뛴 곳: '+gaps.slice(0,8).join(', ')+(gaps.length>8?' 외 '+(gaps.length-8)+'곳':''));
+  if(dup.length)w.push('같은 번호가 겹친 곳: '+dup.slice(0,8).join(', ')+'화');
+  $('#warns').innerHTML=w.map(function(x){return '<div class="warn">'+esc(x)+'</div>'}).join('');
+}
+$('#list').addEventListener('change',function(e){
+  var i=e.target.dataset.i;if(i!=null){st[+i].on=e.target.checked;render();return}
+});
+$('#list').addEventListener('input',function(e){var i=e.target.dataset.t;if(i!=null&&!e.target.readOnly)st[+i].t=e.target.value});
+['oNum','oPad'].forEach(function(id){$('#'+id).addEventListener('change',render)});
+$('#list').addEventListener('change',function(e){if(e.target.dataset.t!=null)render()});
+$('#list').addEventListener('click',function(e){var x=e.target.dataset.x;if(x!=null){st.splice(+x,1);render()}});
+$('#q').addEventListener('input',function(){
+  var q=$('#q').value.trim().toLowerCase(),o=[];
+  if(q.length>=1){
+    for(var i=0;i<raw.length&&o.length<30;i++){var l=raw[i].trim();if(l&&l.length<=60&&l.toLowerCase().indexOf(q)>=0&&!st.some(function(s){return s.h===i}))o.push('<div class="sres"><span>'+(i+1)+'줄 · '+esc(l)+'</span><button class="btn g" data-add="'+i+'" style="padding:5px 9px">화로 추가</button></div>')}
+  }
+  $('#sr').innerHTML=o.join('');
+});
+$('#sr').addEventListener('click',function(e){
+  var a=e.target.dataset.add;if(a==null)return;a=+a;
+  var l=raw[a].trim().replace(/^[\[(<【《「『〈#*=~\-\s]+/,'').replace(/[\])>】》」』〉\s]+$/,'');
+  var prevN=null;st.forEach(function(s){if(s.h<a){var n=numOf(s.t);if(n!==null)prevN=n}});
+  if(numOf(l)===null&&prevN!==null)l=(prevN+1)+'화 '+l;
+  st.push({h:a,t:l,on:true,mg:-1});$('#q').value='';$('#sr').innerHTML='';render();
+});
+function build(){
+  var out=raw.slice(),oNum=$('#oNum').checked,pad=$('#oPad').checked,blank=$('#oBlank').checked,mx=0;
+  st.forEach(function(s){var n=numOf(s.t);if(s.on&&n&&n>mx)mx=n});
+  var w=Math.max(3,String(mx).length),drop={},ins={};
+  st.forEach(function(s){
+    if(!s.on)return;
+    var t=fmtT(s.t,w);
+    var cr=/\r$/.test(raw[s.h])?'\r':'';
+    out[s.h]=t+cr;
+    var mg=oNum?-1:s.mg;
+    if(mg>=0)drop[mg]=1;
+    if(blank){var nx=mg>=0?mg+1:s.h+1;if(nx<raw.length&&raw[nx].trim()!==''&&!drop[nx])ins[mg>=0?mg:s.h]=cr}
+  });
+  if(emptyLine>=0)drop[emptyLine]=1;
+  var res=[];
+  for(var i=0;i<out.length;i++){if(drop[i])continue;res.push(out[i]);if(ins[i]!==undefined)res.push(ins[i])}
+  return res.join('\n');
+}
+$('#dl').onclick=function(){
+  var txt=build(),b=new Blob([txt],{type:'text/plain;charset=utf-8'});
+  var a=document.createElement('a');a.href=URL.createObjectURL(b);
+  a.download=fname.replace(/\.txt$/i,'')+' (화수정리).txt';document.body.appendChild(a);a.click();
+  setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},2000);
+};
+$('#pick').onclick=function(){$('#fi').click()};
+$('#fi').onchange=async function(){var f=this.files[0];if(!f)return;load(await readFile(f),f.name)};
+window.__load=load;window.__build=build;window.__st=function(){return st};
+</script></body></html>
