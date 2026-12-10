@@ -321,7 +321,7 @@ function hue(s){var h=0;for(var i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))%360;
 function sp(b){var m=/^\s*\[([^\]]+)\]\s*(.+)$/.exec(b.title||'');var r=m?{t:m[2],a:m[1]}:{t:b.title||'',a:''};var t2=r.t.replace(/\s*\d+\s*[-~]\s*\d+\s*화?(\s*[(（][^)）]*[)）]|\s*\+\s*외전(\s*\d+(\s*[-~]\s*\d+)?)?\s*화?|\s*(완결|완|외전\s*\d*|외))*\s*$/,'').trim();if(t2)r.t=t2;var m2=/\s+((?:[+\s]*(?:프롤로그|에필로그|외전|본편|번외|\d+(?:\s*[-~]\s*\d+)?\s*[화권부]?|\([^)]*\)|（[^）]*）|완결|완))+)\s*$/.exec(r.t);if(m2&&/\d+\s*[화권]/.test(m2[1])){var t3=r.t.slice(0,m2.index).trim();if(t3)r.t=t3}return r}
 function phHTML(b){var h=hue(b.title);return '<div class="ph" style="background:linear-gradient(160deg,hsl('+h+',46%,46%),hsl('+((h+40)%360)+',50%,32%))">'+esc(b.title)+'</div>'}
 function pct(b){return Math.max(0,Math.min(100,Math.round((b.done?1:b.progress||0)*100)))}
-function inF(b){return filter==='all'?!b.arch:(filter==='hp'||filter==='rp')?(!b.arch&&b.genre===filter):state(b)===filter}
+function inF(b){return filter==='all'?(!b.arch&&!b.genre):(filter==='hp'||filter==='hr'||filter==='rp')?(!b.arch&&b.genre===filter):state(b)===filter}
 function state(b){return b.arch?'arch':b.done?'done':(b.progress>0?'reading':'new')}
 
 /* ---------- 책장 그리기 ---------- */
@@ -334,11 +334,11 @@ function sorted(list){
   return a;
 }
 function renderChips(){
-  var c={all:0,reading:0,done:0,new:0,arch:0,hp:0,rp:0};
-  books.forEach(function(b){c[state(b)]++;if(!b.arch&&b.genre)c[b.genre]++});c.all=books.length-c.arch;
-  if((filter==='arch'&&!c.arch)||(filter==='hp'&&!c.hp)||(filter==='rp'&&!c.rp))filter='all';
+  var c={all:0,reading:0,done:0,new:0,arch:0,hp:0,hr:0,rp:0};
+  books.forEach(function(b){c[state(b)]++;if(!b.arch&&b.genre)c[b.genre]++});c.all=books.filter(function(b){return !b.arch&&!b.genre}).length;
+  if((filter==='arch'&&!c.arch)||(filter==='hp'&&!c.hp)||(filter==='hr'&&!c.hr)||(filter==='rp'&&!c.rp))filter='all';
   var defs=[['all','모든 책'],['reading','읽는 중'],['done','완독'],['new','새 책']];if(c.arch)defs.push(['arch','보관함']);
-  $('#chips').innerHTML=defs.map(function(d){return '<button class="chip" data-f="'+d[0]+'" aria-pressed="'+(filter===d[0])+'">'+d[1]+'<small>'+c[d[0]]+'</small></button>'}).join('')+((c.hp||c.rp||editing)?'<button class="chip" data-f="gen" aria-pressed="'+(filter==='hp'||filter==='rp')+'">'+(filter==='hp'?'현판':filter==='rp'?'로판':'분류')+' ▾</button>':'');
+  $('#chips').innerHTML=defs.map(function(d){return '<button class="chip" data-f="'+d[0]+'" aria-pressed="'+(filter===d[0])+'">'+d[1]+'<small>'+c[d[0]]+'</small></button>'}).join('')+((c.hp||c.hr||c.rp||editing)?'<button class="chip" data-f="gen" aria-pressed="'+(filter==='hp'||filter==='hr'||filter==='rp')+'">'+(filter==='hp'?'현판':filter==='hr'?'현로':filter==='rp'?'로판':'분류')+' ▾</button>':'');
 }
 function render(){
   document.body.classList.toggle('edit',editing);
@@ -621,17 +621,16 @@ $('#aDone').onclick=async function(){
   render();
 };
 function openGenFilter(){
-  var n={hp:0,rp:0};books.forEach(function(x){if(!x.arch&&x.genre)n[x.genre]++});
-  sheet('<h3>분류별로 볼까요?</h3><div style="color:var(--muted);font-size:14px;line-height:1.6">보고 싶은 분류를 골라 주세요.</div><div class="btns"><button id="fAll">전체</button>'+(n.hp?'<button id="fHp">현판 '+n.hp+'</button>':'')+(n.rp?'<button id="fRp">로판 '+n.rp+'</button>':'')+'</div>');
-  $('#fAll').onclick=function(){filter='all';closeSheet();render()};
-  if(n.hp)$('#fHp').onclick=function(){filter='hp';closeSheet();render()};
-  if(n.rp)$('#fRp').onclick=function(){filter='rp';closeSheet();render()};
+  var n={hp:0,hr:0,rp:0};books.forEach(function(x){if(!x.arch&&x.genre)n[x.genre]++});
+  var nm={hp:'현판',hr:'현로',rp:'로판'},ks=['hp','hr','rp'].filter(function(k){return n[k]});
+  sheet('<h3>분류별로 볼까요?</h3><div style="color:var(--muted);font-size:14px;line-height:1.6">보고 싶은 분류를 골라 주세요.</div><div class="btns">'+ks.map(function(k){return '<button data-g="'+k+'">'+nm[k]+' '+n[k]+'</button>'}).join('')+'</div>');
+  document.querySelectorAll('.btns [data-g]').forEach(function(x){x.onclick=function(){filter=x.dataset.g;closeSheet();render()}});
 }
 function openGen(){
   var l=selBooks();if(!l.length){toast('분류할 책을 먼저 골라 주세요');return}
-  sheet('<h3>'+l.length+'권을 분류할까요?</h3><div style="color:var(--muted);font-size:14px;line-height:1.6">분류하면 책장 위에 현판·로판 칩이 생겨요.</div><div class="btns"><button id="gHp">현판</button><button id="gRp">로판</button><button id="gNo">해제</button></div>');
-  function setG(g){return async function(){for(var i=0;i<l.length;i++){var b=l[i];if(g)b.genre=g;else delete b.genre;await dbPut(b)}sel.clear();editing=false;closeSheet();render();toast(g?l.length+'권을 '+(g==='hp'?'현판':'로판')+'으로 분류했어요':'분류를 풀었어요')}}
-  $('#gHp').onclick=setG('hp');$('#gRp').onclick=setG('rp');$('#gNo').onclick=setG(null);
+  sheet('<h3>'+l.length+'권을 분류할까요?</h3><div style="color:var(--muted);font-size:14px;line-height:1.6">분류하면 책장 위에 분류한 책은 모든 책에서 빠지고, 분류 칩에서 볼 수 있어요.</div><div class="btns"><button id="gHp">현판</button><button id="gHr">현로</button><button id="gRp">로판</button><button id="gNo">해제</button></div>');
+  function setG(g){return async function(){for(var i=0;i<l.length;i++){var b=l[i];if(g)b.genre=g;else delete b.genre;await dbPut(b)}sel.clear();editing=false;closeSheet();render();toast(g?l.length+'권을 '+(g==='hp'?'현판':g==='hr'?'현로':'로판')+'으로 분류했어요':'분류를 풀었어요')}}
+  $('#gHp').onclick=setG('hp');$('#gHr').onclick=setG('hr');$('#gRp').onclick=setG('rp');$('#gNo').onclick=setG(null);
 }
 var upBook=null;
 function askResume(b){
