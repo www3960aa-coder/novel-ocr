@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#7b67d0">
+<title>문단 튜너 v5 접힘</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<style>
+:root{--bg:#f5f4f8;--fg:#1d1b26;--card:#fff;--ac:#7b67d0;--acs:#ece8fa;--mu:#807b8f;--bd:#e3e0ec;--ok:#1f7a3a;--no:#c2331f}
+:root[data-theme=dark]{--bg:#121118;--fg:#ececf2;--card:#1d1b26;--acs:#2b2646;--mu:#9a96a8;--bd:#34313f;--ac:#9d8cf0}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#121118;--fg:#ececf2;--card:#1d1b26;--acs:#2b2646;--mu:#9a96a8;--bd:#34313f;--ac:#9d8cf0}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 'Noto Sans KR',-apple-system,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;-webkit-tap-highlight-color:transparent}
+main{max-width:520px;margin:0 auto;padding:18px 14px 70px}
+h1{font-size:1.2em;margin:0;display:flex;align-items:baseline;gap:6px}h1 small{font-size:.65em;color:var(--mu);font-weight:500}
+.top{display:flex;align-items:center;justify-content:space-between;margin:0 0 14px}
+#th{width:auto;padding:7px 12px;border-radius:20px;font-size:.85em;font-weight:500;background:var(--card);color:var(--fg);border:1px solid var(--bd)}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:12px;margin-bottom:10px}
+.lb{font-size:.78em;font-weight:700;color:var(--mu);letter-spacing:.02em;margin:0 0 10px}
+#pick{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;border:1.5px dashed var(--ac);border-radius:11px;color:var(--ac);font-weight:700;cursor:pointer;padding:10px;text-align:center;word-break:break-all}
+#pick.has{border-style:solid;background:var(--acs);color:var(--fg);font-weight:500;font-size:.92em}
+input[type=file]{display:none}
+.row{display:flex;align-items:center;gap:10px;margin-bottom:8px}.row:last-child{margin-bottom:0}
+.row>b{width:62px;flex:none;font-size:.9em;font-weight:700}.row>b span{display:block;font-weight:400;color:var(--mu);font-size:.78em}
+.chips{display:flex;gap:8px;flex:1}
+.chip{flex:1;position:relative}.chip input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.chip i{display:block;text-align:center;font-style:normal;font-weight:500;font-size:.85em;padding:9px 4px;border:1.5px solid var(--bd);border-radius:10px;background:var(--bg)}
+.chip input:checked+i{border-color:var(--ac);background:var(--acs);color:var(--ac)}
+.sw{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:4px 0;cursor:pointer}
+.sw+.sw{border-top:1px solid var(--bd);margin-top:8px;padding-top:12px}
+.sw b{display:block;font-size:.92em;font-weight:500}.sw span{color:var(--mu);font-size:.78em}
+.sw input{appearance:none;-webkit-appearance:none;flex:none;width:40px;height:24px;border-radius:12px;background:var(--bd);position:relative;margin:0;transition:.15s}
+.sw input:after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:.15s}
+.sw input:checked{background:var(--ac)}.sw input:checked:after{left:19px}
+.fields{display:none;margin-top:12px;gap:8px;flex-direction:column}.fields.on{display:flex}
+.fields label{font-size:.74em;color:var(--mu);font-weight:700;margin-bottom:-4px}
+.fields input{width:100%;padding:10px;border:1.5px solid var(--bd);border-radius:9px;background:var(--bg);color:var(--fg);font-size:.95em;font-family:inherit}
+.fields input:focus{outline:0;border-color:var(--ac)}
+button{display:block;width:100%;border:0;border-radius:12px;padding:13px;font-size:.95em;font-weight:700;background:var(--ac);color:#fff;cursor:pointer;font-family:inherit}
+button:disabled{opacity:.4}
+#all{display:none;margin-top:10px;background:var(--acs);color:var(--ac)}
+#log{margin-top:12px}
+#log a{display:block;padding:11px 12px;margin-bottom:8px;border-radius:11px;font-size:.88em;background:var(--card);border:1px solid var(--bd);color:var(--ac);font-weight:500;text-decoration:none;word-break:break-all}
+#log div{padding:8px 2px;color:var(--mu);font-size:.9em;word-break:break-all}
+</style></head><body><main>
+<div class="top"><h1>문단 튜너 <small>v5 접힘</small></h1><button id="th" type="button">🌙 다크</button></div>
+<div class="card"><input id="f" type="file" accept=".epub,application/epub+zip"><label id="pick" for="f">EPUB 고르기</label></div>
+<div class="card" id="types"><p class="lb">문단 모양</p>
+<div class="row"><b>A<span>간격 넓게</span></b><div class="chips"><label class="chip"><input type="checkbox" value="AI"><i>들여쓰기 O</i></label><label class="chip"><input type="checkbox" value="AX"><i>들여쓰기 X</i></label></div></div>
+<div class="row"><b>B<span>간격 1em</span></b><div class="chips"><label class="chip"><input type="checkbox" value="BI"><i>들여쓰기 O</i></label><label class="chip"><input type="checkbox" value="BX"><i>들여쓰기 X</i></label></div></div>
+</div>
+<div class="card">
+<label class="sw"><div><b>화수 제목 읏쇼 스타일</b><span>가운데 · 굵게 · 넓은 여백</span></div><input type="checkbox" id="hd"></label>
+<label class="sw"><div><b>산돌체</b><span>처음 열 때 인터넷이 필요해요</span></div><input type="checkbox" id="ft" checked></label>
+<label class="sw"><div><b>책 안 목차 페이지 빼기</b><span>본문 앞에 끼어 있는 “목차” 페이지를 읽는 순서에서 빼요</span></div><input type="checkbox" id="nt"></label>
+<label class="sw"><div><b>제목 · 작가명 바꾸기</b><span>파일 이름과 책 안 정보를 같이 바꿔요</span></div><input type="checkbox" id="tt"></label>
+<div class="fields" id="fl"><label for="tn">제목 (앱에 뜨는 이름)</label><input id="tn" placeholder="제목"><label for="an">작가명</label><input id="an" placeholder="작가명 (비우면 그대로)"><label for="fn">저장할 파일 이름 (.epub 빼고)</label><input id="fn" placeholder="파일 이름"></div>
+</div>
+<button id="go" disabled>만들기</button>
+<button id="all">⬇ 한꺼번에 받기</button>
+<div id="log"></div>
+</main>
+<script>
+const $=s=>document.querySelector(s);
+const TYPES={
+ AI:{tag:'A 들쓰O',m:'2.75em',i:'0.8em'},
+ AX:{tag:'A 들쓰X',m:'2.75em',i:'0'},
+ BI:{tag:'B 들쓰O',m:'1em',i:'0.8em'},
+ BX:{tag:'B 들쓰X',m:'1em',i:'0'}
+};
+let files=[];
+(function(){
+ const R=document.documentElement,mq=matchMedia('(prefers-color-scheme:dark)');
+ let m=null;try{m=localStorage.getItem('tuner-theme')}catch(e){}
+ const cur=()=>R.dataset.theme||(mq.matches?'dark':'light');
+ const show=()=>{$('#th').textContent=cur()==='dark'?'☀️ 라이트':'🌙 다크'};
+ if(m==='dark'||m==='light')R.dataset.theme=m;
+ show();
+ $('#th').onclick=()=>{const n=cur()==='dark'?'light':'dark';R.dataset.theme=n;try{localStorage.setItem('tuner-theme',n)}catch(e){}show()};
+})();
+const stem=n=>n.replace(/\.epub$/i,'').replace(/[\s_]+(?:(?:A|B)[\s_]+들쓰[OX]?|A|B|제목)(?:[\s_]+제목)?$/,'').replace(/\s*\((공유용)\)$/,'');
+function fillNames(){
+ if(!files.length)return;
+ const s=stem(files[0].name).replace(/_/g,' ').trim(),m=/^\[([^\]]+)\]\s*(.+)$/.exec(s);
+ const t0=(m?m[2]:s).replace(/\s+\d+(?:\s*[-~]\s*\d+)?\s*[권화부편](?:\s*(?:완결|완))?$/,'').replace(/\s+(?:완결|완)$/,'').trim();
+ $('#an').value=m?m[1]:'';$('#tn').value=t0||(m?m[2]:s);$('#fn').value=s;
+}
+$('#tt').onchange=()=>{$('#fl').classList.toggle('on',$('#tt').checked)};
+$('#f').onchange=e=>{files=[...e.target.files].slice(0,1);const p=$('#pick');
+ p.classList.toggle('has',!!files.length);p.textContent=files.length?files[0].name:'EPUB 고르기';
+ $('#go').disabled=!files.length;$('#log').innerHTML='';$('#all').style.display='none';fillNames()};
+// ---- minimal zip ----
+const crcT=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+const crc32=b=>{let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=crcT[(c^b[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0};
+async function stream(data,Ctor,fmt){const s=new Blob([data]).stream().pipeThrough(new Ctor(fmt));return new Uint8Array(await new Response(s).arrayBuffer())}
+async function readZip(buf){
+ const u=new Uint8Array(buf),dv=new DataView(buf);let e=u.length-22;
+ while(e>=0&&dv.getUint32(e,true)!==0x06054b50)e--;
+ if(e<0)throw new Error('zip 파일이 아니에요');
+ const n=dv.getUint16(e+10,true);let p=dv.getUint32(e+16,true);const out=[];
+ for(let k=0;k<n;k++){
+  if(dv.getUint32(p,true)!==0x02014b50)throw new Error('zip 구조가 깨져 있어요');
+  const flag=dv.getUint16(p+8,true),meth=dv.getUint16(p+10,true),crc=dv.getUint32(p+16,true),csz=dv.getUint32(p+20,true),usz=dv.getUint32(p+24,true),nl=dv.getUint16(p+28,true),xl=dv.getUint16(p+30,true),cl=dv.getUint16(p+32,true),off=dv.getUint32(p+42,true);
+  if(flag&1)throw new Error('암호가 걸린 파일이에요');
+  const name=new TextDecoder().decode(u.subarray(p+46,p+46+nl));
+  const lnl=dv.getUint16(off+26,true),lxl=dv.getUint16(off+28,true),st=off+30+lnl+lxl;
+  out.push({name,meth,crc,csz,usz,raw:u.subarray(st,st+csz)});p+=46+nl+xl+cl;
+ }
+ return out;
+}
+async function unpack(en){return en.meth===0?en.raw:await stream(en.raw,DecompressionStream,'deflate-raw')}
+function w16(a,v){a.push(v&255,(v>>8)&255)}function w32(a,v){a.push(v&255,(v>>8)&255,(v>>16)&255,(v>>>24)&255)}
+async function writeZip(items){ // {name, raw, meth, crc, usz}
+ const parts=[],cd=[];let off=0;const te=new TextEncoder();
+ for(const it of items){
+  const nm=te.encode(it.name);
+  const h=[];w32(h,0x04034b50);w16(h,20);w16(h,0x0800);w16(h,it.meth);w16(h,0);w16(h,0x21);w32(h,it.crc);w32(h,it.raw.length);w32(h,it.usz);w16(h,nm.length);w16(h,0);
+  parts.push(new Uint8Array(h),nm,it.raw);
+  const c=[];w32(c,0x02014b50);w16(c,20);w16(c,20);w16(c,0x0800);w16(c,it.meth);w16(c,0);w16(c,0x21);w32(c,it.crc);w32(c,it.raw.length);w32(c,it.usz);w16(c,nm.length);w16(c,0);w16(c,0);w16(c,0);w16(c,0);w32(c,0);w32(c,off);
+  cd.push(new Uint8Array(c),nm);off+=h.length+nm.length+it.raw.length;
+ }
+ let cs=0;for(const x of cd)cs+=x.length;
+ const e=[];w32(e,0x06054b50);w16(e,0);w16(e,0);w16(e,items.length);w16(e,items.length);w32(e,cs);w32(e,off);w16(e,0);
+ return new Blob([...parts,...cd,new Uint8Array(e)],{type:'application/epub+zip'});
+}
+// ---- 문단 모양 ----
+const SEL='html body p:not([style]):not(.scene-break):not(.end-line)';
+const HSEL='html body h1,html body h2,html body h3,html body h4';
+const FACE='@font-face{font-family:"Apple SD Gothic Neo";font-style:normal;font-weight:500;src:local("Apple SD Gothic Neo Regular"),local("AppleSDGothicNeo-Regular"),url(https://cdn.jsdelivr.net/npm/font-applesdgothicneo@1.0/fonts/500_AppleSDGothicNeo-Regular.woff2) format("woff2"),url(https://cdn.jsdelivr.net/npm/font-applesdgothicneo@1.0/fonts/500_AppleSDGothicNeo-Regular.otf) format("opentype");}';
+const FF='"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif';
+function block(t,h,f){
+ let o='';
+ if(t)o+=`<style id="paragraph-tuner">\n${SEL}{margin:0 0 ${t.m} 0 !important;text-indent:${t.i} !important;}\nhtml body .soft-space{display:none !important;}\n</style>`;
+ if(h)o+=`<style id="heading-tuner">\n${HSEL}{text-align:center !important;margin:3em 0 7.2em 0 !important;font-size:1.05em !important;font-weight:700 !important;text-indent:0 !important;line-height:1.5 !important;}\n</style>`;
+ if(f)o+=`<style id="font-tuner">\n${FACE}\nhtml body,html body p,html body div,html body span,html body h1,html body h2,html body h3,html body h4,html body h5,html body h6,html body li,html body a,html body em,html body strong,html body b,html body i{font-family:${FF} !important;}\n</style>`;
+ return o}
+const BLANK=/<p\b[^>]*>(?:\s|&nbsp;|&#160;|\u00a0|<br\b[^>]*\/?>|<\/br>)*<\/p>/gi;
+function patchHtml(txt,t,h,f){
+ if(!t&&!h&&!f)return txt;
+ if(t)txt=txt.replace(/<style id="paragraph-tuner">[\s\S]*?<\/style>\s*/g,'');
+ if(h)txt=txt.replace(/<style id="heading-tuner">[\s\S]*?<\/style>\s*/g,'');
+ if(f)txt=txt.replace(/<style id="font-tuner">[\s\S]*?<\/style>\s*/g,'');
+ if(t)txt=txt.replace(BLANK,'');
+ if(/<\/head>/i.test(txt))return txt.replace(/<\/head>/i,block(t,h,f)+'\n</head>');
+ if(/<body\b/i.test(txt))return txt.replace(/<body\b/i,'<head>'+block(t,h,f)+'</head><body');
+ return txt;
+}
+function outName(n,tag,nm2){
+ if(nm2){return tag?nm2+' '+tag+'.epub':nm2+'.epub'}
+ let b=n.replace(/\.epub$/i,'').replace(/[\s_]+(?:(?:A|B)[\s_]+들쓰[OX]?|A|B|제목)(?:[\s_]+제목)?$/,'').replace(/\s*\((공유용)\)$/,'');
+ return tag?b+' '+tag+'.epub':b+'.epub';
+}
+const esc=x=>x.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+function patchMeta(name,txt,m){
+ const T=esc(m.title),A=esc(m.author);
+ if(/\.opf$/i.test(name)){
+  if(m.title)txt=txt.replace(/(<dc:title\b[^>]*>)[\s\S]*?(<\/dc:title>)/i,(x,p,q)=>p+T+q);
+  if(m.author)txt=txt.replace(/(<dc:creator\b[^>]*?)(\s+opf:file-as="[^"]*")?([^>]*>)[\s\S]*?(<\/dc:creator>)/i,(x,p,fa,r,q)=>p+(fa?' opf:file-as="'+A+'"':'')+r+A+q);
+  return txt}
+ if(/\.ncx$/i.test(name)){
+  if(m.title)txt=txt.replace(/(<docTitle>\s*<text>)[\s\S]*?(<\/text>)/i,(x,p,q)=>p+T+q);
+  if(m.author)txt=txt.replace(/(<docAuthor>\s*<text>)[\s\S]*?(<\/text>)/i,(x,p,q)=>p+A+q);
+  return txt}
+ return txt;
+}
+const normP=p=>{const a=[];for(const x of p.split('/')){if(x==='..')a.pop();else if(x&&x!=='.')a.push(x)}return a.join('/')};
+function isTocPage(h){
+ if(/epub:type="toc"/i.test(h))return true;
+ const b=h.replace(/^[\s\S]*?<body[^>]*>/i,''),clean=x=>x.replace(/<[^>]+>/g,'').replace(/&#160;|&nbsp;|\u00a0/g,' ').trim();
+ const m=/<h[1-4][^>]*>([\s\S]*?)<\/h[1-4]>/i.exec(b);
+ if(m&&/^(목차|차례|contents?|table of contents|toc)$/i.test(clean(m[1])))return true;
+ const t=clean(b);
+ return t.length<4000&&/^(목차|차례)(\s|$)/.test(t)&&(b.match(/<(p|li|a)\b/gi)||[]).length>=5;
+}
+async function tocDrops(ents){
+ const res=new Map();
+ for(const o of ents.filter(e=>/\.opf$/i.test(e.name))){
+  const x=new TextDecoder().decode(await unpack(o)),base=o.name.replace(/[^/]*$/,''),items={};
+  for(const m of x.matchAll(/<item\b[^>]*>/gi)){const id=/\bid="([^"]*)"/.exec(m[0]),hr=/\bhref="([^"]*)"/.exec(m[0]);if(id&&hr)items[id[1]]={href:hr[1].split('#')[0],nav:/properties="[^"]*\bnav\b/.test(m[0])}}
+  const drop=[];
+  for(const m of x.matchAll(/<itemref\b[^>]*>/gi)){
+   const id=/idref="([^"]*)"/.exec(m[0]),it=id&&items[id[1]];if(!it||!/x?html?$/i.test(it.href))continue;
+   let hit=it.nav;
+   if(!hit){let p;try{p=normP(base+decodeURIComponent(it.href))}catch(e){p=normP(base+it.href)}const en=ents.find(e=>e.name===p);if(en&&en.usz<60000)hit=isTocPage(new TextDecoder().decode(await unpack(en)))}
+   if(hit)drop.push(m[0]);
+  }
+  if(drop.length)res.set(o.name,drop);
+ }
+ return res;
+}
+async function make(file,t,h,f,meta,noToc){
+ const ents=await readZip(await file.arrayBuffer());
+ ents.sort((a,b)=>(a.name==='mimetype'?-1:0)-(b.name==='mimetype'?-1:0));
+ const items=[];let n=0;const tocMap=noToc?await tocDrops(ents):null;let dropped=0;if(tocMap)for(const v of tocMap.values())dropped+=v.length;
+ for(const e of ents){
+  if(e.name.endsWith('/'))continue;
+  if(/\.(x?html?)$/i.test(e.name)&&!/(^|\/)(nav|toc)\.x?html?$/i.test(e.name)){
+   const txt=new TextDecoder().decode(await unpack(e));
+   const out=patchHtml(txt,t,h,f);n++;
+   if(out!==txt){
+    const data=new TextEncoder().encode(out);
+    let raw=data,meth=0;
+    if(data.length>64){const d=await stream(data,CompressionStream,'deflate-raw');if(d.length<data.length){raw=d;meth=8}}
+    items.push({name:e.name,raw,meth,crc:crc32(data),usz:data.length});continue;
+   }
+  }
+  if((meta||(tocMap&&tocMap.has(e.name)))&&/\.(opf|ncx)$/i.test(e.name)){
+   const txt=new TextDecoder().decode(await unpack(e));let out=meta?patchMeta(e.name,txt,meta):txt;
+   if(tocMap&&tocMap.has(e.name))for(const d of tocMap.get(e.name))out=out.replace(d,'');
+   if(out!==txt){const data=new TextEncoder().encode(out);items.push({name:e.name,raw:data,meth:0,crc:crc32(data),usz:data.length});continue}
+  }
+  items.push({name:e.name,raw:e.raw,meth:e.meth,crc:e.crc,usz:e.usz});
+ }
+ if(!n)throw new Error('본문 파일(html)을 못 찾았어요');
+ const blob=await writeZip(items);blob.note=noToc?(dropped?'목차 페이지 '+dropped+'개를 읽는 순서에서 뺐어요':'빼야 할 목차 페이지를 못 찾았어요'):'';return blob;
+}
+
+$('#go').onclick=async()=>{
+ const sel=[...document.querySelectorAll('#types input:checked')].map(x=>x.value);
+ const h=$('#hd').checked,ff=$('#ft').checked,on=$('#tt').checked,nt=$('#nt').checked;
+ const title=on?$('#tn').value.trim():'',author=on?$('#an').value.trim():'';
+ const meta=(title||author)?{title,author}:null;
+ const log=$('#log');log.innerHTML='';$('#all').style.display='none';
+ if(!sel.length&&!h&&!ff&&!meta&&!nt){log.innerHTML='<div>바꿀 것을 하나 이상 골라 주세요.</div>';return}
+ $('#go').disabled=true;
+ const jobs=sel.length?sel.map(k=>[TYPES[k],TYPES[k].tag]):[[null,'']];
+ const fn=$('#fn').value.replace(/\.epub$/i,'').replace(/[\\/:*?"<>|]/g,'').trim();
+ const base=on&&fn?fn:(meta?(author?'['+author+'] ':'')+(title||stem(files[0].name)).replace(/[\\/:*?"<>|]/g,'').trim():'');
+ for(const f of files){
+  for(const [t,tag] of jobs){
+   const nm=outName(f.name,tag,base);
+   const d=document.createElement('div');d.textContent='만드는 중… '+nm;log.appendChild(d);
+   try{
+    const blob=await make(f,t,h,ff,meta,nt);const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nm;a.textContent='⬇ '+nm+' ('+(blob.size/1048576).toFixed(1)+'MB)';
+    log.replaceChild(a,d);if(blob.note){const q=document.createElement('div');q.textContent=blob.note;log.insertBefore(q,a.nextSibling)}
+   }catch(err){d.textContent='실패: '+nm+' — '+err.message}
+  }
+ }
+ $('#go').disabled=false;
+ $('#all').style.display=log.querySelectorAll('a').length>1?'block':'none';
+};
+$('#all').onclick=async()=>{const as=[...document.querySelectorAll('#log a')];for(const a of as){a.click();await new Promise(r=>setTimeout(r,700))}};
+</script></body></html>
