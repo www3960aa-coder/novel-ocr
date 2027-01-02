@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>문단 튜너</title>
+<style>
+:root{--bg:#f6f5f2;--fg:#222;--card:#fff;--ac:#a8453d;--mu:#777;--bd:#ddd}
+@media (prefers-color-scheme:dark){:root{--bg:#161616;--fg:#eee;--card:#222;--mu:#999;--bd:#3a3a3a}}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 -apple-system,'Apple SD Gothic Neo','Noto Sans KR',sans-serif}
+main{max-width:560px;margin:0 auto;padding:20px 16px 60px}
+h1{font-size:1.3em;margin:0 0 4px}p.s{color:var(--mu);margin:0 0 18px;font-size:.92em}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;margin-bottom:14px}
+label.t{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--bd)}
+label.t:last-child{border:0}label.t b{display:block}label.t span{color:var(--mu);font-size:.88em}
+.grp{font-weight:800;margin:10px 0 2px;padding-top:6px}.grp:first-child{margin-top:0;padding-top:0}.grp span{font-weight:400;color:var(--mu);font-size:.85em;margin-left:6px}
+em.y,em.n{font-style:normal;font-weight:900;margin-left:2px}em.y{color:#1f7a3a}em.n{color:#c2331f}
+@media (prefers-color-scheme:dark){#log a{color:#6cb6ff}em.y{color:#56e07f}em.n{color:#ff7a66}}
+input[type=checkbox]{width:20px;height:20px;margin-top:3px}
+button,.file{display:block;width:100%;box-sizing:border-box;text-align:center;border:0;border-radius:10px;padding:13px;font-size:1em;font-weight:700;background:var(--ac);color:#fff;cursor:pointer}
+.file{background:var(--card);color:var(--fg);border:1px dashed var(--mu)}
+input[type=file]{display:none}
+#log a{display:block;padding:9px 0;color:#1a6fe0;font-weight:700;text-decoration:none;word-break:break-all;border-bottom:1px solid var(--bd)}
+#log div{padding:4px 0;color:var(--mu);font-size:.9em}
+.note{font-size:.85em;color:var(--mu)}
+</style></head><body><main>
+<h1>문단 튜너</h1>
+<p class="s">EPUB을 올리면 문단 모양만 바꿔서 새 파일로 만들어 줘요. 글은 그대로예요. 파일은 이 기기 안에서만 처리돼요.</p>
+<div class="card"><label class="file" for="f">EPUB 고르기 (한 번에 한 권)</label><input id="f" type="file" accept=".epub,application/epub+zip"><div id="names" class="note" style="margin-top:8px"></div></div>
+<div class="card" id="types">
+<div class="grp">A타입 <span>간격 넓게 (기존 쓰던 것)</span></div>
+<label class="t"><input type="checkbox" value="AI"><div><b>A타입 : <em class="y">들여쓰기 있음</em></b><span>파일명 끝 “A 들쓰O”</span></div></label>
+<label class="t"><input type="checkbox" value="AX"><div><b>A타입 : <em class="n">들여쓰기 없음</em></b><span>파일명 끝 “A 들쓰X”</span></div></label>
+<div class="grp">B타입 <span>간격 1em</span></div>
+<label class="t"><input type="checkbox" value="BI"><div><b>B타입 : <em class="y">들여쓰기 있음</em></b><span>파일명 끝 “B 들쓰O”</span></div></label>
+<label class="t"><input type="checkbox" value="BX"><div><b>B타입 : <em class="n">들여쓰기 없음</em></b><span>파일명 끝 “B 들쓰X”</span></div></label>
+</div>
+<div class="card"><label class="t"><input type="checkbox" id="hd"><div><b>화수 제목 <em class="y">읏쇼 스타일</em></b><span>가운데 정렬 · 굵게 · 위 3em / 아래 7.2em 여백</span></div></label></div>
+<div class="card"><label class="t"><input type="checkbox" id="ft"><div><b>글씨체 <em class="y">산돌체</em></b><span>읏쇼 epub과 같은 산돌체로 바꿔요 (처음 열 때 인터넷이 필요해요)</span></div></label></div>
+<div class="card"><label class="t"><input type="checkbox" id="tt"><div><b>책 제목 <em class="y">바꾸기</em></b><span>저장되는 파일 이름과 책 안에 들어 있는 제목(리더 앱에 뜨는 이름, 목차 제목)을 한꺼번에 바꿔요</span></div></label><input type="text" id="tn" placeholder="새 제목" style="display:none;width:100%;box-sizing:border-box;margin-top:8px;padding:11px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--fg);font-size:1em"></div>
+<button id="go" disabled>만들기</button>
+<p class="note" style="text-align:center;margin:8px 0 0">다른 책은 위에서 파일을 다시 고르면 결과가 새로 나와요.</p>
+<button id="all" style="display:none;margin-top:14px;background:#1a6fe0">⬇ 한꺼번에 받기</button>
+<div class="card" style="margin-top:14px"><div id="log"><div>파일을 고르면 여기에 결과가 나와요. 링크를 눌러 저장하세요.</div></div></div>
+<p class="note">파일 이름 끝에 " A 들쓰O", " A 들쓰X", " B 들쓰O", " B 들쓰X"가 붙어요. 이미 붙어 있는 꼬리표는 떼고 새로 붙여요. “책 제목 바꾸기”를 켜면 파일 이름도 그 제목으로 저장돼요. 각 본문 페이지에 문단 모양 규칙을 덧붙이고, 줄바꿈용 빈 문단은 지워요. 글이 &lt;p&gt; 문단으로 되어 있어야 잘 바뀌어요.</p>
+</main>
+<script>
+const $=s=>document.querySelector(s);
+const TYPES={
+ AI:{tag:'A 들쓰O',m:'2.75em',i:'0.8em'},
+ AX:{tag:'A 들쓰X',m:'2.75em',i:'0'},
+ BI:{tag:'B 들쓰O',m:'1em',i:'0.8em'},
+ BX:{tag:'B 들쓰X',m:'1em',i:'0'}
+};
+let files=[];
+const stem=n=>n.replace(/\.epub$/i,'').replace(/[\s_]+(?:(?:A|B)[\s_]+들쓰[OX]?|A|B|제목)(?:[\s_]+제목)?$/,'').replace(/\s*\((공유용)\)$/,'');
+$('#tt').onchange=()=>{$('#tn').style.display=$('#tt').checked?'block':'none';if($('#tt').checked&&!$('#tn').value&&files.length)$('#tn').value=stem(files[0].name).replace(/_/g,' ')};
+$('#f').onchange=e=>{files=[...e.target.files].slice(0,1);$('#tn').value=files.length?stem(files[0].name).replace(/_/g,' '):'';$('#names').textContent=files.length?'선택: '+files[0].name:'';$('#go').disabled=!files.length;$('#log').innerHTML='<div>모양을 고르고 “만들기”를 누르세요.</div>';$('#all').style.display='none'};
+// ---- minimal zip ----
+const crcT=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+const crc32=b=>{let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=crcT[(c^b[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0};
+async function stream(data,Ctor,fmt){const s=new Blob([data]).stream().pipeThrough(new Ctor(fmt));return new Uint8Array(await new Response(s).arrayBuffer())}
+async function readZip(buf){
+ const u=new Uint8Array(buf),dv=new DataView(buf);let e=u.length-22;
+ while(e>=0&&dv.getUint32(e,true)!==0x06054b50)e--;
+ if(e<0)throw new Error('zip 파일이 아니에요');
+ const n=dv.getUint16(e+10,true);let p=dv.getUint32(e+16,true);const out=[];
+ for(let k=0;k<n;k++){
+  if(dv.getUint32(p,true)!==0x02014b50)throw new Error('zip 구조가 깨져 있어요');
+  const flag=dv.getUint16(p+8,true),meth=dv.getUint16(p+10,true),crc=dv.getUint32(p+16,true),csz=dv.getUint32(p+20,true),usz=dv.getUint32(p+24,true),nl=dv.getUint16(p+28,true),xl=dv.getUint16(p+30,true),cl=dv.getUint16(p+32,true),off=dv.getUint32(p+42,true);
+  if(flag&1)throw new Error('암호가 걸린 파일이에요');
+  const name=new TextDecoder().decode(u.subarray(p+46,p+46+nl));
+  const lnl=dv.getUint16(off+26,true),lxl=dv.getUint16(off+28,true),st=off+30+lnl+lxl;
+  out.push({name,meth,crc,csz,usz,raw:u.subarray(st,st+csz)});p+=46+nl+xl+cl;
+ }
+ return out;
+}
+async function unpack(en){return en.meth===0?en.raw:await stream(en.raw,DecompressionStream,'deflate-raw')}
+function w16(a,v){a.push(v&255,(v>>8)&255)}function w32(a,v){a.push(v&255,(v>>8)&255,(v>>16)&255,(v>>>24)&255)}
+async function writeZip(items){ // {name, raw, meth, crc, usz}
+ const parts=[],cd=[];let off=0;const te=new TextEncoder();
+ for(const it of items){
+  const nm=te.encode(it.name);
+  const h=[];w32(h,0x04034b50);w16(h,20);w16(h,0x0800);w16(h,it.meth);w16(h,0);w16(h,0x21);w32(h,it.crc);w32(h,it.raw.length);w32(h,it.usz);w16(h,nm.length);w16(h,0);
+  parts.push(new Uint8Array(h),nm,it.raw);
+  const c=[];w32(c,0x02014b50);w16(c,20);w16(c,20);w16(c,0x0800);w16(c,it.meth);w16(c,0);w16(c,0x21);w32(c,it.crc);w32(c,it.raw.length);w32(c,it.usz);w16(c,nm.length);w16(c,0);w16(c,0);w16(c,0);w16(c,0);w32(c,0);w32(c,off);
+  cd.push(new Uint8Array(c),nm);off+=h.length+nm.length+it.raw.length;
+ }
+ let cs=0;for(const x of cd)cs+=x.length;
+ const e=[];w32(e,0x06054b50);w16(e,0);w16(e,0);w16(e,items.length);w16(e,items.length);w32(e,cs);w32(e,off);w16(e,0);
+ return new Blob([...parts,...cd,new Uint8Array(e)],{type:'application/epub+zip'});
+}
+// ---- 문단 모양 ----
+const SEL='html body p:not([style]):not(.scene-break):not(.end-line)';
+const HSEL='html body h1,html body h2,html body h3,html body h4';
+const FACE='@font-face{font-family:"Apple SD Gothic Neo";font-style:normal;font-weight:500;src:local("Apple SD Gothic Neo Regular"),local("AppleSDGothicNeo-Regular"),url(https://cdn.jsdelivr.net/npm/font-applesdgothicneo@1.0/fonts/500_AppleSDGothicNeo-Regular.woff2) format("woff2"),url(https://cdn.jsdelivr.net/npm/font-applesdgothicneo@1.0/fonts/500_AppleSDGothicNeo-Regular.otf) format("opentype");}';
+const FF='"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif';
+function block(t,h,f){
+ let o='';
+ if(t)o+=`<style id="paragraph-tuner">\n${SEL}{margin:0 0 ${t.m} 0 !important;text-indent:${t.i} !important;}\nhtml body .soft-space{display:none !important;}\n</style>`;
+ if(h)o+=`<style id="heading-tuner">\n${HSEL}{text-align:center !important;margin:3em 0 7.2em 0 !important;font-size:1.05em !important;font-weight:700 !important;text-indent:0 !important;line-height:1.5 !important;}\n</style>`;
+ if(f)o+=`<style id="font-tuner">\n${FACE}\nhtml body,html body p,html body div,html body span,html body h1,html body h2,html body h3,html body h4,html body h5,html body h6,html body li,html body a,html body em,html body strong,html body b,html body i{font-family:${FF} !important;}\n</style>`;
+ return o}
+const BLANK=/<p\b[^>]*>(?:\s|&nbsp;|&#160;|\u00a0|<br\b[^>]*\/?>|<\/br>)*<\/p>/gi;
+function patchHtml(txt,t,h,f){
+ if(!t&&!h&&!f)return txt;
+ if(t)txt=txt.replace(/<style id="paragraph-tuner">[\s\S]*?<\/style>\s*/g,'');
+ if(h)txt=txt.replace(/<style id="heading-tuner">[\s\S]*?<\/style>\s*/g,'');
+ if(f)txt=txt.replace(/<style id="font-tuner">[\s\S]*?<\/style>\s*/g,'');
+ if(t)txt=txt.replace(BLANK,'');
+ if(/<\/head>/i.test(txt))return txt.replace(/<\/head>/i,block(t,h,f)+'\n</head>');
+ if(/<body\b/i.test(txt))return txt.replace(/<body\b/i,'<head>'+block(t,h,f)+'</head><body');
+ return txt;
+}
+function outName(n,tag,title){
+ if(title){const b=title.replace(/[\\/:*?"<>|]/g,'').trim();return tag?b+' '+tag+'.epub':b+'.epub'}
+ let b=n.replace(/\.epub$/i,'').replace(/[\s_]+(?:(?:A|B)[\s_]+들쓰[OX]?|A|B|제목)(?:[\s_]+제목)?$/,'').replace(/\s*\((공유용)\)$/,'');
+ return tag?b+' '+tag+'.epub':b+'.epub';
+}
+const esc=x=>x.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+function patchMeta(name,txt,title){
+ const T=esc(title);
+ if(/\.opf$/i.test(name))return txt.replace(/(<dc:title\b[^>]*>)[\s\S]*?(<\/dc:title>)/i,(m,a,b)=>a+T+b);
+ if(/\.ncx$/i.test(name))return txt.replace(/(<docTitle>\s*<text>)[\s\S]*?(<\/text>)/i,(m,a,b)=>a+T+b);
+ return txt;
+}
+async function make(file,t,h,f,title){
+ const ents=await readZip(await file.arrayBuffer());
+ ents.sort((a,b)=>(a.name==='mimetype'?-1:0)-(b.name==='mimetype'?-1:0));
+ const items=[];let n=0;
+ for(const e of ents){
+  if(e.name.endsWith('/'))continue;
+  if(/\.(x?html?)$/i.test(e.name)&&!/(^|\/)(nav|toc)\.x?html?$/i.test(e.name)){
+   const txt=new TextDecoder().decode(await unpack(e));
+   const out=patchHtml(txt,t,h,f);
+   if(out!==txt){
+    const data=new TextEncoder().encode(out);
+    let raw=data,meth=0;
+    if(data.length>64){const d=await stream(data,CompressionStream,'deflate-raw');if(d.length<data.length){raw=d;meth=8}}
+    items.push({name:e.name,raw,meth,crc:crc32(data),usz:data.length});n++;continue;
+   }
+  }
+  if(title&&/\.(opf|ncx)$/i.test(e.name)){
+   const txt=new TextDecoder().decode(await unpack(e)),out=patchMeta(e.name,txt,title);
+   if(out!==txt){const data=new TextEncoder().encode(out);items.push({name:e.name,raw:data,meth:0,crc:crc32(data),usz:data.length});continue}
+  }
+  items.push({name:e.name,raw:e.raw,meth:e.meth,crc:e.crc,usz:e.usz});
+ }
+ if((t||h||f)&&!n)throw new Error('본문 파일(html)을 못 찾았어요');
+ return writeZip(items);
+}
+$('#go').onclick=async()=>{
+ const sel=[...document.querySelectorAll('#types input:checked')].map(x=>x.value);
+ const h=$('#hd').checked,ff=$('#ft').checked,title=$('#tt').checked?$('#tn').value.trim():'';
+ const log=$('#log');log.innerHTML='';$('#all').style.display='none';
+ if(!sel.length&&!h&&!ff&&!title){log.innerHTML='<div>바꿀 것을 하나 이상 골라 주세요.</div>';return}
+ $('#go').disabled=true;
+ const jobs=sel.length?sel.map(k=>[TYPES[k],TYPES[k].tag]):[[null,'']];
+ for(const f of files){
+  for(const [t,tag] of jobs){
+   const nm=outName(f.name,tag,title);
+   const d=document.createElement('div');d.textContent='만드는 중… '+nm;log.appendChild(d);
+   try{
+    const blob=await make(f,t,h,ff,title);const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nm;a.textContent='⬇ '+nm+' ('+(blob.size/1048576).toFixed(1)+'MB)';
+    log.replaceChild(a,d);
+   }catch(err){d.textContent='실패: '+nm+' — '+err.message}
+  }
+ }
+ $('#go').disabled=false;
+ $('#all').style.display=log.querySelectorAll('a').length>1?'block':'none';
+};
+$('#all').onclick=async()=>{const as=[...document.querySelectorAll('#log a')];for(const a of as){a.click();await new Promise(r=>setTimeout(r,700))}};
+</script></body></html>
