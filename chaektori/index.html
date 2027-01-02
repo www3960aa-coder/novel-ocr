@@ -681,7 +681,7 @@ function monoFilter(ls,h){
         if(!(prev<0?v<=2:(v>prev&&v<=prev+2)))return;
         if(/[다요죠까][.?!…]+["”’']?\s*$/.test(ls[i]))return;
       }
-      if(/^[^가-힣A-Za-z0-9]*(?:제\s*)?\d+\s*[화회장편]\s*(?:까지|부터|에서|에게|으로|를|을|가|은|는|도|로|와|과|당|만|에|의)(?:\s|$|[.,])/.test(ls[i]))return;
+      if(/^[^가-힣A-Za-z0-9]*(?:제\s*)?\d+\s*[화회장편](?:까지|부터|에서|에게|으로|를|을|가|은|는|도|로|와|과|당|만|에|의)(?:\s|$|[.,])/.test(ls[i]))return;
       if(v===1&&prev>=5&&!/\d+\s*[화회장편]\s*\S/.test(ls[i]))return;
       out.push(i);prev=v}
   });
